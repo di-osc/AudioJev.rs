@@ -1,16 +1,16 @@
 [package]
-name = "duplexjev"
+name = "audiojev"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
 [[bin]]
-name = "duplexjev"
+name = "audiojev"
 path = "src/main.rs"
 
 [features]
 default = ["flex"]
-flex = ["burn/flex"]
+flex = ["burn/flex", "dep:rayon", "serde_json/preserve_order"]
 metal = ["burn/metal"]
 cuda = ["burn/cuda"]
 
@@ -24,6 +24,7 @@ clap = { version = "4", features = ["derive"] }
 half = "2"
 modelhub = "0.2.2"
 memmap2 = "0.9"
+rayon = { version = "1", optional = true }
 rustfft = "6"
 safetensors = "0.7"
 serde = { version = "1", features = ["derive"] }

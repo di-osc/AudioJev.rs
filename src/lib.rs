@@ -9,4 +9,6 @@ mod projector;
 pub mod question;
 pub mod server;
 mod text;
+#[cfg(feature = "flex")]
+pub mod tiny;
 mod weights;

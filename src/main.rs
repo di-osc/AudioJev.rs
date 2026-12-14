@@ -1,4 +1,6 @@
 mod checkpoint;
+#[cfg(feature = "flex")]
+mod tiny_cli;
 
 use std::{
     collections::BTreeMap,
@@ -8,20 +10,20 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
-use clap::{Args, Parser, Subcommand};
-use duplexjev::{
+use audiojev::{
     audio::Audio,
     backend::{Backend, Precision},
     model::{BatchLimits, Item, Model},
     question::{ClipId, Language, Question, Target},
     server,
 };
+use clap::{Args, Parser, Subcommand};
 use serde_json::json;
 
 use checkpoint::MODEL_ID;
 
 #[derive(Parser)]
-#[command(version, about = "DuplexJev 4B speech decisions with Burn")]
+#[command(version, about = "Audio decisions with Burn")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -29,6 +31,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Run Qwen-Audio-3.1-Jev-Tiny on CPU with 160 ms streaming or a JSON request.
+    #[cfg(feature = "flex")]
+    Tiny(tiny_cli::Args),
     /// Run the upstream-compatible HTTP decision server.
     Serve {
         #[command(flatten)]
@@ -131,6 +136,8 @@ fn positive(value: &str) -> Result<usize, String> {
 #[tokio::main]
 async fn main() -> Result<()> {
     match Cli::parse().command {
+        #[cfg(feature = "flex")]
+        Command::Tiny(args) => args.run().await?,
         Command::Serve {
             model,
             host,
@@ -268,6 +275,7 @@ impl ModelArgs {
             &self.model,
             self.revision.as_deref(),
             self.cache_dir.as_deref(),
+            &[],
         )
         .await?;
         eprintln!(

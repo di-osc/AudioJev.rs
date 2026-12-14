@@ -113,6 +113,14 @@ impl MelExtractor {
         // Match the upstream Decider's right-silence alignment before the STFT.
         const ALIGN: usize = HOP * 8 * 2;
         samples.resize(samples.len().div_ceil(ALIGN) * ALIGN, 0.0);
+        self.log_mel(&samples, MAX_MEL_FRAMES)
+    }
+
+    pub(crate) fn log_mel(&self, samples: &[f32], window: usize) -> Result<Vec<MelChunk>> {
+        ensure!(
+            samples.len() > FFT / 2,
+            "audio is too short for reflected STFT padding"
+        );
         let frames = samples.len() / HOP;
         let mut mel = vec![0.0; frames * MEL_BINS];
         let mut bins = [Complex32::default(); FFT];
@@ -141,9 +149,9 @@ impl MelExtractor {
         mel.iter_mut()
             .for_each(|x| *x = (x.max(maximum - 8.0) + 4.0) / 4.0);
         Ok((0..frames)
-            .step_by(MAX_MEL_FRAMES)
+            .step_by(window)
             .map(|offset| {
-                let count = (frames - offset).min(MAX_MEL_FRAMES);
+                let count = (frames - offset).min(window);
                 let mut values = Vec::with_capacity(count * MEL_BINS);
                 for band in 0..MEL_BINS {
                     let start = band * frames + offset;
@@ -187,17 +195,20 @@ fn mel_filters() -> Vec<Vec<(usize, f32)>> {
         .collect()
 }
 
-fn resample(audio: Audio) -> Vec<f32> {
-    if audio.sample_rate == SAMPLE_RATE {
-        return audio.samples;
-    }
-    let mut a = audio.sample_rate;
+pub(crate) fn ratio(rate: usize) -> (usize, usize) {
+    let mut a = rate;
     let mut b = SAMPLE_RATE;
     while b != 0 {
         (a, b) = (b, a % b);
     }
-    let up = SAMPLE_RATE / a;
-    let down = audio.sample_rate / a;
+    (SAMPLE_RATE / a, rate / a)
+}
+
+fn resample(audio: Audio) -> Vec<f32> {
+    if audio.sample_rate == SAMPLE_RATE {
+        return audio.samples;
+    }
+    let (up, down) = ratio(audio.sample_rate);
     // scipy.signal.resample_poly defaults to a Kaiser(5) low-pass FIR.
     let largest = up.max(down);
     let half = 10 * largest;
@@ -225,7 +236,7 @@ fn resample(audio: Audio) -> Vec<f32> {
         .collect()
 }
 
-fn bessel_i0(x: f64) -> f64 {
+pub(crate) fn bessel_i0(x: f64) -> f64 {
     let mut term = 1.0;
     let mut sum = term;
     for k in 1..=20 {

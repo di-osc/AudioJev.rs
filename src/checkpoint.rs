@@ -10,6 +10,8 @@ use serde::Deserialize;
 
 pub const MODEL_ID: &str = "adventists-ai/DuplexJev-4B-Para";
 const MODEL_REVISION: &str = "a0aea2e705b2503695d61629f543d0fc9d30f8a7";
+pub const TINY_ID: &str = "FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny";
+const TINY_REVISION: &str = "f4175255f4c0d62389bab13ec17057b531af072e";
 const INDEX_FILE: &str = "model.safetensors.index.json";
 
 #[derive(Deserialize)]
@@ -21,6 +23,7 @@ pub async fn resolve(
     model: &str,
     revision: Option<&str>,
     cache_dir: Option<&Path>,
+    extra_files: &[&str],
 ) -> Result<PathBuf> {
     let path = PathBuf::from(model);
     if path.is_dir() {
@@ -41,10 +44,10 @@ pub async fn resolve(
         "--model must be an existing directory or a Hugging Face owner/model ID"
     );
 
-    let revision = revision.unwrap_or(if model == MODEL_ID {
-        MODEL_REVISION
-    } else {
-        "main"
+    let revision = revision.unwrap_or(match model {
+        MODEL_ID => MODEL_REVISION,
+        TINY_ID => TINY_REVISION,
+        _ => "main",
     });
     let mut options = DownloadOptions::new(model);
     if let Some(cache_dir) = cache_dir {
@@ -72,6 +75,7 @@ pub async fn resolve(
         "checkpoint index contains no weights"
     );
     let mut files = BTreeSet::from(["config.json", "tokenizer.json"]);
+    files.extend(extra_files.iter().copied());
     for name in weights.weight_map.values() {
         ensure!(
             Path::new(name)

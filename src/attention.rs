@@ -8,6 +8,7 @@ pub(crate) struct Segment {
     pub prefix: Option<Range<usize>>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Kv {
     pub key: Tensor<4>,
     pub value: Tensor<4>,

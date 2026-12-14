@@ -92,7 +92,7 @@ pub async fn serve(
     ensure!(!tick.is_zero(), "tick interval must be positive");
     let listener = tokio::net::TcpListener::bind(address).await?;
     let app = app(model, tick, tick_ms, limits, max_body_bytes);
-    eprintln!("DuplexJev listening on http://{}", listener.local_addr()?);
+    eprintln!("AudioJev listening on http://{}", listener.local_addr()?);
     axum::serve(listener, app).await?;
     Ok(())
 }

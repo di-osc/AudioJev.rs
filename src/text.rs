@@ -94,14 +94,14 @@ impl Decoder {
     }
 }
 
-struct Rope {
+pub(crate) struct Rope {
     cos: Tensor<4>,
     sin: Tensor<4>,
     half: usize,
 }
 
 impl Rope {
-    fn new(
+    pub(crate) fn new(
         positions: &[usize],
         shape: [usize; 4],
         theta: f32,
@@ -128,7 +128,7 @@ impl Rope {
         }
     }
 
-    fn apply(&self, x: Tensor<4>) -> Tensor<4> {
+    pub(crate) fn apply(&self, x: Tensor<4>) -> Tensor<4> {
         let lo = x.clone().narrow(3, 0, self.half);
         let hi = x.narrow(3, self.half, self.half);
         let first = lo.clone() * self.cos.clone() - hi.clone() * self.sin.clone();
